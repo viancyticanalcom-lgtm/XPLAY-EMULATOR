@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 
-/** Touch HUD scaffold. onButton is connected to the selected core by a later adapter. */
+/** Digital console HUD. Input is emitted as semantic button IDs for a future core adapter. */
 class HudOverlayView(
     context: Context,
     private val platform: Platform,
@@ -26,6 +26,7 @@ class HudOverlayView(
 
     init {
         setBackgroundColor(Color.TRANSPARENT)
+        // The camera zone sits behind controls. It only receives touches in empty areas.
         addView(View(context).apply {
             setBackgroundColor(Color.TRANSPARENT)
             setOnTouchListener(cameraInput.touchLookListener)
@@ -35,8 +36,10 @@ class HudOverlayView(
         addFaceButtons()
         addShoulders()
         addSystemButtons()
-        addStick("L_STICK", Gravity.BOTTOM or Gravity.LEFT, dp(18))
-        if (platform != Platform.PSP) addStick("R_STICK", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, dp(18))
+        addStick("L_STICK", Gravity.BOTTOM or Gravity.LEFT, dp(142), dp(18))
+        if (platform != Platform.PSP) {
+            addStick("R_STICK", Gravity.BOTTOM or Gravity.RIGHT, dp(154), dp(18))
+        }
     }
 
     private fun addDpad() {
@@ -45,7 +48,7 @@ class HudOverlayView(
         addKey(group, "↓", "DPAD_DOWN", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
         addKey(group, "←", "DPAD_LEFT", Gravity.CENTER_VERTICAL or Gravity.LEFT)
         addKey(group, "→", "DPAD_RIGHT", Gravity.CENTER_VERTICAL or Gravity.RIGHT)
-        val lp = LayoutParams(dp(112), dp(112), Gravity.BOTTOM or Gravity.LEFT)
+        val lp = LayoutParams(dp(108), dp(108), Gravity.BOTTOM or Gravity.LEFT)
         lp.leftMargin = dp(18)
         lp.bottomMargin = dp(18)
         addView(group, lp)
@@ -57,38 +60,46 @@ class HudOverlayView(
         addKey(group, "□", "SQUARE", Gravity.CENTER_VERTICAL or Gravity.LEFT)
         addKey(group, "○", "CIRCLE", Gravity.CENTER_VERTICAL or Gravity.RIGHT)
         addKey(group, "✕", "CROSS", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-        val lp = LayoutParams(dp(126), dp(126), Gravity.BOTTOM or Gravity.RIGHT)
+        val lp = LayoutParams(dp(118), dp(118), Gravity.BOTTOM or Gravity.RIGHT)
         lp.rightMargin = dp(18)
         lp.bottomMargin = dp(18)
         addView(group, lp)
     }
 
     private fun addShoulders() {
-        addKey(this, "L1", "L1", Gravity.TOP or Gravity.LEFT, dp(12), dp(8), dp(48), dp(36))
-        addKey(this, "L2", "L2", Gravity.TOP or Gravity.LEFT, dp(66), dp(8), dp(48), dp(36))
-        addKey(this, "R2", "R2", Gravity.TOP or Gravity.RIGHT, dp(66), dp(8), dp(48), dp(36))
-        addKey(this, "R1", "R1", Gravity.TOP or Gravity.RIGHT, dp(12), dp(8), dp(48), dp(36))
+        if (platform == Platform.PSP) {
+            addKey(this, "L", "L1", Gravity.TOP or Gravity.LEFT, dp(16), dp(8), dp(62), dp(34))
+            addKey(this, "R", "R1", Gravity.TOP or Gravity.RIGHT, dp(16), dp(8), dp(62), dp(34))
+        } else {
+            addKey(this, "L2", "L2", Gravity.TOP or Gravity.LEFT, dp(16), dp(8), dp(58), dp(34))
+            addKey(this, "L1", "L1", Gravity.TOP or Gravity.LEFT, dp(80), dp(8), dp(58), dp(34))
+            addKey(this, "R2", "R2", Gravity.TOP or Gravity.RIGHT, dp(80), dp(8), dp(58), dp(34))
+            addKey(this, "R1", "R1", Gravity.TOP or Gravity.RIGHT, dp(16), dp(8), dp(58), dp(34))
+        }
     }
 
     private fun addSystemButtons() {
-        addKey(this, "SELECT", "SELECT", Gravity.TOP or Gravity.CENTER_HORIZONTAL, dp(62), dp(8), dp(66), dp(34))
-        addKey(this, "START", "START", Gravity.TOP or Gravity.CENTER_HORIZONTAL, dp(132), dp(8), dp(66), dp(34))
-        if (platform == Platform.PS3) addKey(this, "PS", "PS", Gravity.TOP or Gravity.CENTER_HORIZONTAL, dp(202), dp(8), dp(44), dp(34))
+        addKey(this, "SELECT", "SELECT", Gravity.TOP or Gravity.CENTER_HORIZONTAL, dp(40), dp(8), dp(62), dp(32))
+        addKey(this, "START", "START", Gravity.TOP or Gravity.CENTER_HORIZONTAL, dp(108), dp(8), dp(62), dp(32))
+        if (platform == Platform.PS3) {
+            addKey(this, "PS", "PS", Gravity.TOP or Gravity.CENTER_HORIZONTAL, dp(176), dp(8), dp(42), dp(32))
+        }
     }
 
-    private fun addStick(id: String, gravity: Int, margin: Int) {
+    private fun addStick(id: String, gravity: Int, horizontalMargin: Int, bottomMargin: Int) {
         val stick = TextView(context).apply {
             text = "◎"
-            textSize = 34f
+            textSize = 32f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = shape(Color.argb(90, 8, 17, 38), accent)
             contentDescription = "Stick virtual $id"
             setOnTouchListener { _, event ->
                 when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                        val nx = ((event.x / width.coerceAtLeast(1)) * 2f - 1f).coerceIn(-1f, 1f)
-                        val ny = ((event.y / height.coerceAtLeast(1)) * 2f - 1f).coerceIn(-1f, 1f)
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_POINTER_DOWN -> {
+                        val index = if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN) event.actionIndex else 0
+                        val nx = ((event.getX(index) / width.coerceAtLeast(1)) * 2f - 1f).coerceIn(-1f, 1f)
+                        val ny = ((event.getY(index) / height.coerceAtLeast(1)) * 2f - 1f).coerceIn(-1f, 1f)
                         onButton("$id:X:$nx", true)
                         onButton("$id:Y:$ny", true)
                         true
@@ -102,30 +113,42 @@ class HudOverlayView(
                 }
             }
         }
-        val lp = LayoutParams(dp(78), dp(78), gravity)
-        lp.leftMargin = margin
-        lp.bottomMargin = margin
+        val lp = LayoutParams(dp(72), dp(72), gravity)
+        if (gravity and Gravity.RIGHT == Gravity.RIGHT) lp.rightMargin = horizontalMargin
+        else lp.leftMargin = horizontalMargin
+        lp.bottomMargin = bottomMargin
         addView(stick, lp)
     }
 
     private fun addKey(parent: FrameLayout, label: String, id: String, gravity: Int,
-                       left: Int = 0, top: Int = 0, width: Int = dp(42), height: Int = dp(42)) {
+                       left: Int = 0, top: Int = 0, width: Int = dp(40), height: Int = dp(40)) {
         val key = TextView(context).apply {
             text = label
-            textSize = if (label.length > 2) 10f else 16f
+            textSize = if (label.length > 2) 9f else 16f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = shape(Color.argb(145, 12, 24, 48), accent)
             contentDescription = id
+            var activePointer = MotionEvent.INVALID_POINTER_ID
             setOnTouchListener { _, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                        activePointer = event.getPointerId(event.actionIndex)
                         alpha = 1f
                         onButton(id, true)
                         true
                     }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
-                        alpha = 0.72f
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                        if (event.getPointerId(event.actionIndex) == activePointer) {
+                            activePointer = MotionEvent.INVALID_POINTER_ID
+                            alpha = 0.78f
+                            onButton(id, false)
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        activePointer = MotionEvent.INVALID_POINTER_ID
+                        alpha = 0.78f
                         onButton(id, false)
                         true
                     }
