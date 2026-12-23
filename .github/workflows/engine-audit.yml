@@ -1,0 +1,65 @@
+name: Upstream engine audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/engine-audit.yml'
+      - 'docs/ENGINE_AUDIT.md'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout XPLAY
+        uses: actions/checkout@v4
+      - name: Checkout ARMSX2 source
+        uses: actions/checkout@v4
+        with:
+          repository: ARMSX2/ARMSX2
+          ref: master
+          path: upstream/armsx2
+          fetch-depth: 1
+          submodules: recursive
+      - name: Checkout PPSSPP source
+        uses: actions/checkout@v4
+        with:
+          repository: hrydgard/ppsspp
+          ref: master
+          path: upstream/ppsspp
+          fetch-depth: 1
+          submodules: recursive
+      - name: Verify Android entry points and record exact revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          {
+            echo "# XPLAY upstream source audit"
+            echo
+            echo "Date: $(date -u +%F)"
+            echo
+            echo "## ARMSX2"
+            echo "- Commit: $(git -C upstream/armsx2 rev-parse HEAD)"
+            echo "- License: $(grep -m1 -E 'GNU GENERAL PUBLIC LICENSE|GNU General Public License' upstream/armsx2/COPYING.GPLv3 || true)"
+            echo "- Android project: $(test -f upstream/armsx2/platforms/android/settings.gradle.kts && echo present || echo MISSING)"
+            echo "- Android app module: $(test -f upstream/armsx2/platforms/android/app/build.gradle.kts && echo present || echo MISSING)"
+            echo "- Android build task documented: $(grep -m1 'assembleGithubDebug' upstream/armsx2/platforms/android/README.md || true)"
+            echo
+            echo "## PPSSPP"
+            echo "- Commit: $(git -C upstream/ppsspp rev-parse HEAD)"
+            echo "- License file: $(find upstream/ppsspp -maxdepth 2 -iname 'COPYING*' -o -iname 'LICENSE*' | head -5 | tr '\n' ' ')"
+            echo "- Android Gradle project: $(test -f upstream/ppsspp/android/build.gradle.kts && echo present || echo MISSING)"
+            echo "- Native CMake project: $(test -f upstream/ppsspp/CMakeLists.txt && echo present || echo MISSING)"
+          } | tee audit/UPSTREAM_AUDIT.md
+          test -f upstream/armsx2/platforms/android/settings.gradle.kts
+          test -f upstream/ppsspp/android/build.gradle.kts
+      - name: Upload source audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: xplay-upstream-engine-audit
+          path: audit/UPSTREAM_AUDIT.md
+          if-no-files-found: error
