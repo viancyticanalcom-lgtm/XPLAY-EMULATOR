@@ -7,6 +7,8 @@ Updated: 2026-12-23
 - Neon/dark visual direction and digital HUD preview panels.
 - Reusable digital HUD overlay scaffold with D-pad, face buttons, shoulder buttons, system buttons and virtual-stick touch input.
 - Camera input controller scaffold supporting touch-drag look and optional gyroscope events.
+- Added separate conservative PS2 and PSP device-profile presets for low-memory ARM64 phones: native 1x baseline, no post-processing, no forced frame skipping, synchronized audio, compatible renderer selection, optional gyro and compact HUD scale.
+- Reworked the touch HUD spacing for landscape phones: PSP uses its single analog stick and L/R shoulders; PS2/PS3 use two separated sticks and four shoulders. Touch buttons track their active pointer to reduce accidental releases during multitouch.
 
 ## Primary core targets
 - PS2 (ARMSX2) and PSP (PPSSPP) are co-primary integration targets.
@@ -14,12 +16,12 @@ Updated: 2026-12-23
 - PS3 (ARMSX3) remains experimental and deferred.
 
 ## Not yet integrated or verified
-- No emulator core is currently linked into the Android app.
+- No emulator core is currently linked into the Android app. Device presets are prepared in XPLAY but are not yet translated into ARMSX2/PPSSPP core settings because those adapters are not integrated.
 - HUD callbacks are adapter hooks; they are not yet mapped to PPSSPP/ARMSX2 native input APIs.
 - Camera deltas are not yet connected to a running game's right-stick/camera input.
 - Library cards are visual placeholders; local game scanning, metadata, thumbnails and launch routing remain to be implemented.
 - The generated visual concept artwork is not yet packaged as an app background asset.
-- No new APK containing the latest UI/HUD changes has been built or device-tested.
+- The profile values are safe starting defaults, not measured per-game calibration. No new APK containing the latest UI/HUD changes has been built or device-tested.
 
 ## Core integration constraints
 - ARMSX2 is the PS2 primary candidate. Its Android build scripts, exact revision, dependency licenses and output size must be audited before bundling. A legally obtained PS2 BIOS dump must be supplied by the user.
