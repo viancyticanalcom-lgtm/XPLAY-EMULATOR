@@ -102,6 +102,12 @@ class MainActivity : Activity() {
             setPadding(dp(10), 0, 0, 0)
         }
         right.addView(text("HUD GAMER  •  VISTA PREVIA", 14f, cyan, true))
+        val ps2Profile = XplayDeviceProfile.detect(this, XplayDeviceProfile.Platform.PS2)
+        val pspProfile = XplayDeviceProfile.detect(this, XplayDeviceProfile.Platform.PSP)
+        right.addView(text(
+            "PERFIL XPLAY  •  PS2 " + ps2Profile.performanceMode + " / " + ps2Profile.internalResolutionScale + "x  •  PSP " + pspProfile.performanceMode + " / " + pspProfile.internalResolutionScale + "x  •  AUDIO SINCRONIZADO",
+            9f, muted, true
+        ))
         right.addView(hudPanel("PSP", "D-PAD", "STICK", "△   □   ○   ✕", "L                 R", cyan))
         right.addView(hudPanel("PS2", "D-PAD", "STICK L     STICK R", "△   □   ○   ✕", "L1  L2       R2  R1", purple))
         right.addView(hudPanel("PS3", "D-PAD", "STICK L     STICK R", "△   □   ○   ✕", "L1  L2   PS   R2  R1", pink))
