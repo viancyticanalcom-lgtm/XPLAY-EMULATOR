@@ -10,20 +10,20 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
-    private val background = Color.rgb(12, 16, 25)
+    private val backgroundColorValue = Color.rgb(12, 16, 25)
     private val panel = Color.rgb(24, 31, 45)
     private val accent = Color.rgb(55, 211, 190)
     private val muted = Color.rgb(165, 178, 196)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = backgroundColorValue
+        window.navigationBarColor = backgroundColorValue
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(18), dp(24), dp(18))
-            setBackgroundColor(background)
+            setBackgroundColor(backgroundColorValue)
         }
         content.addView(label("XPLAY", 32f, Color.WHITE, true))
         content.addView(label("EMULATOR  •  ONE APP, THREE GENERATIONS", 12f, accent, true))
