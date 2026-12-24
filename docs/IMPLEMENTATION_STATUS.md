@@ -23,17 +23,24 @@ Updated: 2026-12-24
 - Gyroscope remains optional and disabled by default; runtime sensor detection determines availability.
 - These are starting policies, not measured performance guarantees. Thermal behavior, frame pacing, memory pressure and audio stability require on-device testing with real games.
 
+## Native integration findings
+- ARMSX2's pinned Android project is a complete application frontend plus native PCSX2-derived build, not a ready-made Android library module.
+- Its pinned Android app requires minSdk 26, compileSdk/targetSdk 37, arm64-v8a, NDK 29.0.14206865 by default and CMake 3.31.6. XPLAY currently uses minSdk 23 and compileSdk 35, so direct inclusion is not compatible as-is.
+- ARMSX2 has its own application namespace, manifest, activities, resources, settings and storage implementation. A Gradle project include alone would not merge it into one XPLAY app.
+- Integration strategy: use ARMSX2's Android frontend/native build as the PS2 donor and refactor the required runtime boundaries into the single XPLAY app; integrate PPSSPP as the PSP engine behind the same XPLAY library and HUD.
+- No speculative JNI adapter was added. The native APIs and lifecycle must be mapped from the pinned source before implementation.
+
 ## Not yet integrated or verified
-- No emulator core is currently linked into the Android app. Device presets are not yet translated into ARMSX2/PPSSPP core settings because native adapters are not integrated.
-- The renderer probe/selection policy is declarative only; runtime GPU probing and fallback have not been implemented.
+- No emulator core is currently linked into the XPLAY Android app. Device presets are not yet translated into ARMSX2/PPSSPP core settings.
+- Renderer probing/selection is declarative only; runtime GPU probing and fallback have not been implemented.
 - HUD callbacks are adapter hooks; they are not yet mapped to PPSSPP/ARMSX2 native input APIs.
 - Camera deltas are not yet connected to a running game's right-stick/camera input.
 - Library cards are visual placeholders; local game scanning, metadata, thumbnails and launch routing remain to be implemented.
-- The generated visual concept artwork is not yet packaged as an app background asset.
-- No new APK containing the latest UI/HUD changes has been built and device-tested.
+- No combined APK with working PSP and PS2 emulation has been built or device-tested.
 
 ## Core integration constraints
-- ARMSX2 is the PS2 primary candidate. Its Android build scripts, exact revision, dependency licenses and output size must be audited before bundling. A legally obtained PS2 BIOS dump must be supplied by the user.
-- PPSSPP is the PSP primary candidate. Its Android build requires Android SDK, NDK, CMake and recursive submodules; preserve GPL-2.0-or-later obligations.
-- ARMSX3 needs Android NDK r27+, CMake 3.30+, JDK 17, recursive submodules and two additional third-party checkouts; its README reports an unstripped native core around 1.3 GB. It also requires user-supplied PS3 firmware. It remains experimental and outside the primary build.
+- ARMSX2 requires a legally dumped PS2 BIOS supplied by the user.
+- PPSSPP Android source build requires Android SDK, NDK, CMake and recursive submodules; preserve GPL-2.0-or-later obligations.
+- ARMSX2's GPL-3.0 and third-party notices must be retained for redistribution.
 - Never bundle commercial games, BIOS, firmware or keys.
+- The user's ARM64 low-memory device is the target for conservative defaults; real performance requires on-device tests.
