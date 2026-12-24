@@ -25,6 +25,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          # The root build uses the pinned runner Gradle distribution; upstream submodules contain unrelated wrapper JARs.
+          validate-wrappers: false
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
