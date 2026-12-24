@@ -1,17 +1,19 @@
 package com.xplay.emulator
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
     private val bg = Color.rgb(7, 10, 23)
@@ -21,14 +23,44 @@ class MainActivity : Activity() {
     private val pink = Color.rgb(255, 55, 160)
     private val muted = Color.rgb(165, 184, 210)
     private var selectedPlatform = "PSP"
+    private lateinit var library: GameLibraryStore
+    private var selectedGame: XplayGameEntry? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        library = GameLibraryStore(this)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         setContentView(buildHome())
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_IMPORT || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
+        val added = library.add(uri, selectedPlatform)
+        if (added == null) {
+            Toast.makeText(this, "No se pudo leer el archivo seleccionado.", Toast.LENGTH_LONG).show()
+        } else {
+            selectedGame = added
+            Toast.makeText(this, "Añadido a la biblioteca: ${added.title}", Toast.LENGTH_SHORT).show()
+        }
+        setContentView(buildHome())
+    }
+
+    private fun importGame(platform: String) {
+        selectedPlatform = platform
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "application/x-cd-image", "application/zip"))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_IMPORT)
     }
 
     private fun buildHome(): View {
@@ -53,8 +85,7 @@ class MainActivity : Activity() {
             val color = when (platform) { "PSP" -> cyan; "PS2" -> purple; "PS3" -> pink; else -> Color.WHITE }
             val tab = text(platform, 15f, if (selectedPlatform == platform) Color.WHITE else muted, true)
             tab.gravity = Gravity.CENTER
-            tab.background = rounded(if (selectedPlatform == platform) color.withAlpha(55) else panel,
-                color, 2)
+            tab.background = rounded(if (selectedPlatform == platform) color.withAlpha(55) else panel, color, 2)
             tab.setPadding(dp(22), dp(9), dp(22), dp(9))
             tab.setOnClickListener {
                 selectedPlatform = platform
@@ -68,49 +99,91 @@ class MainActivity : Activity() {
 
         val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        left.addView(text(if (selectedPlatform == "TODOS") "MIS JUEGOS  •  TODAS LAS CONSOLAS" else "MIS JUEGOS  •  $selectedPlatform", 17f, Color.WHITE, true))
-        left.addView(text("Tu biblioteca aparecerá aquí al cargar tus juegos", 11f, muted, false))
+        val visibleGames = library.games().filter {
+            selectedPlatform == "TODOS" || it.platform == selectedPlatform
+        }
+        left.addView(text(
+            if (selectedPlatform == "TODOS") "MI BIBLIOTECA" else "MIS JUEGOS  •  $selectedPlatform",
+            17f, Color.WHITE, true
+        ))
+        left.addView(text("Tus archivos permanecen en el almacenamiento que elegiste.", 11f, muted, false))
+
+        val importRow = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(4))
+        }
+        if (selectedPlatform == "TODOS" || selectedPlatform == "PSP") {
+            importRow.addView(actionText("+ AÑADIR PSP", cyan) { importGame("PSP") })
+        }
+        if (selectedPlatform == "TODOS" || selectedPlatform == "PS2") {
+            val button = actionText("+ AÑADIR PS2", purple) { importGame("PS2") }
+            (button.layoutParams as? LinearLayout.LayoutParams)?.marginStart = dp(8)
+            importRow.addView(button)
+        }
+        left.addView(importRow)
+
         val gameStrip = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val games = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(10), dp(8), dp(10))
+            setPadding(0, dp(8), dp(8), dp(8))
         }
-        val samples = listOf("GOD OF WAR", "CRISIS CORE", "MONSTER HUNTER", "TEKKEN 6")
-        samples.forEachIndexed { index, name ->
-            val card = LinearLayout(this).apply {
+        if (visibleGames.isEmpty()) {
+            val empty = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                background = rounded(panel, if (index == 0) cyan else purple, 1)
-                setPadding(dp(10), dp(18), dp(10), dp(18))
+                background = rounded(panel, muted.withAlpha(100), 1)
+                setPadding(dp(18), dp(16), dp(18), dp(16))
             }
-            card.addView(text("✦", 25f, if (index == 0) cyan else purple, true))
-            card.addView(text(name, 12f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-            card.addView(text(selectedPlatform, 10f, cyan, true))
-            val lp = LinearLayout.LayoutParams(dp(132), dp(124))
-            lp.marginEnd = dp(9)
-            games.addView(card, lp)
+            empty.addView(text("＋", 28f, cyan, true))
+            empty.addView(text("AÚN NO HAY JUEGOS", 12f, Color.WHITE, true))
+            empty.addView(text("Añade tus archivos PSP o PS2.", 10f, muted, false))
+            games.addView(empty, LinearLayout.LayoutParams(dp(230), dp(126)))
+        } else {
+            visibleGames.forEach { game ->
+                val accent = if (game.platform == "PSP") cyan else purple
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    background = rounded(panel, accent, 1)
+                    setPadding(dp(10), dp(12), dp(10), dp(12))
+                }
+                card.addView(text(if (game.platform == "PSP") "◈ PSP" else "◉ PS2", 12f, accent, true))
+                card.addView(text(game.title, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+                card.addView(text("ARCHIVO AÑADIDO", 9f, muted, false))
+                card.setOnClickListener {
+                    selectedGame = game
+                    Toast.makeText(this, "Archivo guardado. El puente de emulación aún está en integración.", Toast.LENGTH_LONG).show()
+                }
+                val lp = LinearLayout.LayoutParams(dp(150), dp(126))
+                lp.marginEnd = dp(9)
+                games.addView(card, lp)
+            }
         }
         gameStrip.addView(games)
         left.addView(gameStrip)
-        left.addView(text("Selecciona un juego para ver su ficha, ajustes y compatibilidad.", 10f, muted, false))
-        left.addView(text("CONTROLES DIGITALES", 15f, Color.WHITE, true).apply { setPadding(0, dp(12), 0, dp(6)) })
-        left.addView(text("Los HUD se cargarán automáticamente según la consola del juego.", 11f, muted, false))
+        left.addView(text(
+            "La biblioteca ya guarda tus selecciones. La ejecución de juegos se habilitará cuando los motores estén conectados al host.",
+            10f, muted, false
+        ))
         body.addView(left, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.55f))
 
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), 0, 0, 0)
         }
-        right.addView(text("HUD GAMER  •  VISTA PREVIA", 14f, cyan, true))
-        val ps2Profile = XplayDeviceProfile.detect(this, XplayDeviceProfile.Platform.PS2)
-        val pspProfile = XplayDeviceProfile.detect(this, XplayDeviceProfile.Platform.PSP)
+        right.addView(text("ESTADO DE LOS MOTORES", 14f, cyan, true))
+        right.addView(engineStatus("PSP  •  PPSSPP", "Compilación Android validada", cyan))
+        right.addView(engineStatus("PS2  •  ARMSX2", "Compilación Android validada", purple))
+        right.addView(engineStatus("XPLAY HOST", "Compilación Android validada", Color.WHITE))
+        right.addView(text("SIGUIENTE FASE", 12f, Color.WHITE, true).apply { setPadding(0, dp(8), 0, dp(4)) })
         right.addView(text(
-            "PERFIL XPLAY  •  PS2 " + ps2Profile.performanceMode + " / " + ps2Profile.internalResolutionScale + "x  •  PSP " + pspProfile.performanceMode + " / " + pspProfile.internalResolutionScale + "x  •  AUDIO SINCRONIZADO",
-            9f, muted, true
+            "Conectar ciclo de vida, superficie gráfica, audio, almacenamiento e input de cada motor mediante JNI.",
+            10f, muted, false
         ))
-        right.addView(hudPanel("PSP", "D-PAD", "STICK", "△   □   ○   ✕", "L                 R", cyan))
-        right.addView(hudPanel("PS2", "D-PAD", "STICK L     STICK R", "△   □   ○   ✕", "L1  L2       R2  R1", purple))
-        right.addView(hudPanel("PS3", "D-PAD", "STICK L     STICK R", "△   □   ○   ✕", "L1  L2   PS   R2  R1", pink))
+        right.addView(text(
+            "PS3 permanece experimental y desactivado.",
+            10f, pink, true
+        ))
         body.addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
@@ -121,26 +194,26 @@ class MainActivity : Activity() {
         return root
     }
 
-    private fun hudPanel(title: String, dpad: String, sticks: String, face: String, shoulders: String, color: Int): View {
+    private fun engineStatus(title: String, detail: String, accent: Int): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(Color.rgb(12, 20, 39), color, 2)
-            setPadding(dp(9), dp(5), dp(9), dp(5))
+            background = rounded(Color.rgb(12, 20, 39), accent, 1)
+            setPadding(dp(9), dp(7), dp(9), dp(7))
         }
-        card.addView(text(title, 12f, color, true))
-        val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        line.addView(text("✥", 19f, Color.WHITE, true))
-        line.addView(space(), LinearLayout.LayoutParams(0, 1, 1f))
-        line.addView(text("◉", 19f, color, true))
-        line.addView(space(), LinearLayout.LayoutParams(0, 1, 1f))
-        line.addView(text("△  □\n○  ✕", 12f, Color.WHITE, true))
-        card.addView(line)
-        val details = "$dpad   •   $sticks\n$face     $shoulders"
-        card.addView(text(details, 9f, muted, false))
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        lp.bottomMargin = dp(5)
-        return card.also { it.layoutParams = lp }
+        card.addView(text(title, 12f, accent, true))
+        card.addView(text(detail, 10f, muted, false))
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.bottomMargin = dp(6)
+        card.layoutParams = lp
+        return card
     }
+
+    private fun actionText(label: String, accent: Int, action: () -> Unit): TextView =
+        text(label, 10f, Color.WHITE, true).apply {
+            background = rounded(accent.withAlpha(45), accent, 1)
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setOnClickListener { action() }
+        }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean) =
         TextView(this).apply {
@@ -161,4 +234,8 @@ class MainActivity : Activity() {
 
     private fun Int.withAlpha(alpha: Int): Int = (this and 0x00ffffff) or (alpha shl 24)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val REQUEST_IMPORT = 4102
+    }
 }
