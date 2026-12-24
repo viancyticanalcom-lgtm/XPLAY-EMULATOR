@@ -33,8 +33,11 @@ class XplayCoreSessionController(
         if (!newSurface.isValid || width <= 0 || height <= 0) {
             return CoreResult.Failure("La superficie gráfica no es válida.")
         }
-        activeCore?.let { current ->
-            current.detachSurface()
+        if (surface !== newSurface) {
+            activeCore?.let { current ->
+                current.pause()
+                current.detachSurface()
+            }
         }
         surface = newSurface
         surfaceWidth = width
@@ -50,6 +53,7 @@ class XplayCoreSessionController(
 
     fun onSurfaceDestroyed(): CoreResult {
         releaseAllInputs()
+        activeCore?.pause()
         val result = activeCore?.detachSurface() ?: CoreResult.Success
         surface = null
         surfaceWidth = 0
