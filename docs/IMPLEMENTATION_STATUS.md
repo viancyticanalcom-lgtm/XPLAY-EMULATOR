@@ -15,7 +15,7 @@ Updated: 2026-12-23
 - PS2 is explicitly not deferred behind PSP.
 - PS3 (ARMSX3) remains experimental and deferred.
 
-## Not yet integrated or verified
+## X6515 calibration policy (host-side, not yet applied to native cores)\n- Target device: Infinix X6515 / Android 12 / ARM64 / 4 GB physical RAM class. Official regional specifications list no gyroscope, so gyro remains optional and disabled by default; runtime sensor detection overrides the model assumption.\n- PSP and PS2 start at native 1x rendering, with post-processing and texture filtering disabled, no forced frame skip, and synchronized audio as the intended policy.\n- Both engines use an automatic compatible renderer selection until actual GPU/driver probing and per-core renderer validation exist. No Vulkan or vendor-specific backend is forced.\n- PS2 is marked ECO on X6515; PSP uses the same conservative rendering baseline. These are starting presets, not measured performance guarantees.\n- Thermal behavior, frame pacing, memory pressure and audio stability still require on-device testing with real games.\n\n## Not yet integrated or verified
 - No emulator core is currently linked into the Android app. Device presets are prepared in XPLAY but are not yet translated into ARMSX2/PPSSPP core settings because those adapters are not integrated.
 - HUD callbacks are adapter hooks; they are not yet mapped to PPSSPP/ARMSX2 native input APIs.
 - Camera deltas are not yet connected to a running game's right-stick/camera input.
