@@ -76,7 +76,8 @@ data class XplayDeviceProfile(
                     postProcessing = false,
                     audioSync = true,
                     audioLatency = "BALANCED",
-                    preferredRenderer = "AUTO_COMPATIBLE",
+                    // User-confirmed baseline: PPSSPP runs God of War: Chains of Olympus well at 1x with Vulkan on this X6515. Prefer Vulkan, but retain an OpenGL fallback in the future native adapter.
+                    preferredRenderer = "VULKAN_PREFERRED_OPENGL_FALLBACK",
                     gyroAvailable = hasGyro,
                     gyroEnabledByDefault = false,
                     touchLookSensitivity = 1.05f,
