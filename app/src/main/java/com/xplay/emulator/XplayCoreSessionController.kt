@@ -18,6 +18,10 @@ class XplayCoreSessionController(
     private var surfaceWidth = 0
     private var surfaceHeight = 0
     private val heldButtons = linkedSetOf<String>()
+    private val analogValues = mutableMapOf(
+        "L_STICK" to floatArrayOf(0f, 0f),
+        "R_STICK" to floatArrayOf(0f, 0f)
+    )
 
     val activePlatform: XplayDeviceProfile.Platform?
         get() = activeCore?.platform
@@ -111,6 +115,18 @@ class XplayCoreSessionController(
         return activeCore?.reset() ?: CoreResult.Unsupported("No hay una sesión activa.")
     }
 
+    /** Accepts semantic HUD button IDs and the HUD's encoded analog-axis events. */
+    fun dispatchHudEvent(eventId: String, pressed: Boolean): CoreResult {
+        val parts = eventId.split(':')
+        if (parts.size == 3 && parts[0] in analogValues && parts[1] in setOf("X", "Y")) {
+            val value = parts[2].toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(-1f, 1f) ?: 0f
+            val axes = analogValues.getValue(parts[0])
+            axes[if (parts[1] == "X") 0 else 1] = value
+            return setAnalog(parts[0], axes[0], axes[1])
+        }
+        return setButton(eventId, pressed)
+    }
+
     fun setButton(buttonId: String, pressed: Boolean): CoreResult {
         val core = activeCore ?: return CoreResult.Unsupported("No hay una sesión activa.")
         if (pressed) heldButtons.add(buttonId) else heldButtons.remove(buttonId)
@@ -140,7 +156,8 @@ class XplayCoreSessionController(
         releaseAllInputs()
         previous.pause()
         previous.detachSurface()
-        previous.close()
+        // Keep the adapter registered and loaded so switching back to this
+        // console does not try to reuse a closed native runtime.
         activeCore = null
         activeGame = null
     }
@@ -151,6 +168,7 @@ class XplayCoreSessionController(
             heldButtons.toList().forEach { button -> core.setButton(button, false) }
         }
         heldButtons.clear()
+        analogValues.values.forEach { it[0] = 0f; it[1] = 0f }
         core?.setAnalog("L_STICK", 0f, 0f)
         core?.setAnalog("R_STICK", 0f, 0f)
     }
