@@ -21,6 +21,10 @@ jobs:
           submodules: recursive
       - name: Sync ARMSX2 Shaderc dependencies
         run: python3 engines/armsx2/platforms/android/app/src/main/cpp/3rdparty/shaderc/utils/git-sync-deps
+      - name: Install Rust Android target for librashader
+        run: |
+          rustup show active-toolchain
+          rustup target add aarch64-linux-android
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
