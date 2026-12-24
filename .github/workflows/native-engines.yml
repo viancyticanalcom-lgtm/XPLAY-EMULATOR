@@ -19,6 +19,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Sync ARMSX2 Shaderc dependencies
+        run: python3 engines/armsx2/platforms/android/app/src/main/cpp/3rdparty/shaderc/utils/git-sync-deps
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
