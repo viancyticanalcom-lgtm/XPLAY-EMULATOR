@@ -7,10 +7,10 @@ import android.hardware.SensorManager
 import android.os.Build
 
 /**
- * Conservative device profile for low-memory ARM64 Android phones.
+ * Conservative XPLAY host presets for low-end ARM64 Android devices.
  *
- * These are XPLAY's host-side defaults. A core adapter must translate them
- * into the selected emulator's real settings before they can affect emulation.
+ * These values are policy only until the native adapters translate them into
+ * real PPSSPP/ARMSX2 settings. They must never be presented as measured FPS.
  */
 data class XplayDeviceProfile(
     val platform: Platform,
@@ -35,16 +35,22 @@ data class XplayDeviceProfile(
     companion object {
         fun detect(context: Context, platform: Platform): XplayDeviceProfile {
             val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            val memoryMb = activityManager.memoryClass
+            val memoryInfo = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
+            val totalRamMb = memoryInfo.totalMem / (1024L * 1024L)
             val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
             val hasGyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null
             val isArm64 = Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
-            val lowMemory = memoryMb <= 256 || !isArm64
+            val isX6515 = Build.MODEL.contains("X6515", ignoreCase = true)
+            val constrainedDevice = activityManager.isLowRamDevice || totalRamMb < 3500L || !isArm64
+
+            // X6515 is explicitly conservative: four small CPU cores and a
+            // PowerVR-class mobile GPU are not a safe target for enhancements.
+            val mode = if (isX6515 || constrainedDevice) "ECO" else "BALANCED"
 
             return when (platform) {
                 Platform.PS2 -> XplayDeviceProfile(
                     platform = platform,
-                    performanceMode = if (lowMemory) "ECO" else "EQUILIBRADO",
+                    performanceMode = mode,
                     internalResolutionScale = 1.0f,
                     frameskip = 0,
                     autoFrameskip = false,
@@ -62,7 +68,7 @@ data class XplayDeviceProfile(
                 )
                 Platform.PSP -> XplayDeviceProfile(
                     platform = platform,
-                    performanceMode = if (lowMemory) "ECO" else "EQUILIBRADO",
+                    performanceMode = mode,
                     internalResolutionScale = 1.0f,
                     frameskip = 0,
                     autoFrameskip = false,
