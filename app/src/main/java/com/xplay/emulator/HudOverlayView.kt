@@ -134,21 +134,21 @@ class HudOverlayView(
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                         activePointer = event.getPointerId(event.actionIndex)
-                        this@apply.alpha = 1f
+                        key.alpha = 1f
                         onButton(id, true)
                         true
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                         if (event.getPointerId(event.actionIndex) == activePointer) {
                             activePointer = MotionEvent.INVALID_POINTER_ID
-                            this@apply.alpha = 0.78f
+                            key.alpha = 0.78f
                             onButton(id, false)
                         }
                         true
                     }
                     MotionEvent.ACTION_CANCEL -> {
                         activePointer = MotionEvent.INVALID_POINTER_ID
-                        this@apply.alpha = 0.78f
+                        key.alpha = 0.78f
                         onButton(id, false)
                         true
                     }
