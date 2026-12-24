@@ -90,7 +90,7 @@ class HudOverlayView(
         val stick = TextView(context).apply {
             text = "◎"
             textSize = 32f
-            gravity = Gravity.CENTER
+            this.gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = shape(Color.argb(90, 8, 17, 38), accent)
             contentDescription = "Stick virtual $id"
@@ -125,30 +125,30 @@ class HudOverlayView(
         val key = TextView(context).apply {
             text = label
             textSize = if (label.length > 2) 9f else 16f
-            gravity = Gravity.CENTER
+            this.gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = shape(Color.argb(145, 12, 24, 48), accent)
             contentDescription = id
             var activePointer = MotionEvent.INVALID_POINTER_ID
-            setOnTouchListener { _, event ->
+            setOnTouchListener { pressedView, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                         activePointer = event.getPointerId(event.actionIndex)
-                        key.alpha = 1f
+                        pressedView.alpha = 1f
                         onButton(id, true)
                         true
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                         if (event.getPointerId(event.actionIndex) == activePointer) {
                             activePointer = MotionEvent.INVALID_POINTER_ID
-                            key.alpha = 0.78f
+                            pressedView.alpha = 0.78f
                             onButton(id, false)
                         }
                         true
                     }
                     MotionEvent.ACTION_CANCEL -> {
                         activePointer = MotionEvent.INVALID_POINTER_ID
-                        key.alpha = 0.78f
+                        pressedView.alpha = 0.78f
                         onButton(id, false)
                         true
                     }
